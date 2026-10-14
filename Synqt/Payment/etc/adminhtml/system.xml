@@ -1,0 +1,74 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="payment">
+            <group id="synqt" translate="label" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>SYNQT</label>
+                <field id="active" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="title" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Title</label>
+                </field>
+                <field id="api_url" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1">
+                    <label>API URL</label>
+                    <comment>Sandbox: https://api.sandbox.synqt.io/ Live: https://api.synqt.io/</comment>
+                </field>
+                <field id="webapp_url" translate="label comment" type="text" sortOrder="40" showInDefault="1" showInWebsite="1">
+                    <label>Payment Web App URL</label>
+                    <comment>Sandbox: https://payment.sandbox.synqt.io/ Live: get the URL from SYNQT.</comment>
+                </field>
+                <field id="merchant_id" translate="label" type="text" sortOrder="50" showInDefault="1" showInWebsite="1">
+                    <label>Merchant ID</label>
+                </field>
+                <field id="private_key" translate="label comment" type="obscure" sortOrder="60" showInDefault="1" showInWebsite="1">
+                    <label>Private Key (PEM)</label>
+                    <comment>Signs auth token requests (SHA256withRSA). Upload the matching public key in the SYNQT Merchant Back Office.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+                <field id="secret" translate="label comment" type="obscure" sortOrder="70" showInDefault="1" showInWebsite="1">
+                    <label>Merchant Secret Key</label>
+                    <comment>Deprecated by SYNQT. Only used when no private key is set.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+                <field id="order_id_prefix" translate="label comment" type="text" sortOrder="80" showInDefault="1" showInWebsite="1">
+                    <label>Order ID Prefix</label>
+                    <comment>Letters, digits and underscores, starting with a letter. Use a different prefix for each environment or store sharing one SYNQT merchant account.</comment>
+                    <validate>validate-data</validate>
+                </field>
+                <field id="allowed_currencies" translate="label" type="multiselect" sortOrder="90" showInDefault="1" showInWebsite="1">
+                    <label>Allowed Currencies</label>
+                    <source_model>Magento\Config\Model\Config\Source\Locale\Currency</source_model>
+                    <can_be_empty>1</can_be_empty>
+                </field>
+                <field id="allowspecific" translate="label" type="allowspecific" sortOrder="100" showInDefault="1" showInWebsite="1">
+                    <label>Payment from Applicable Countries</label>
+                    <source_model>Magento\Payment\Model\Config\Source\Allspecificcountries</source_model>
+                </field>
+                <field id="specificcountry" translate="label" type="multiselect" sortOrder="101" showInDefault="1" showInWebsite="1">
+                    <label>Payment from Specific Countries</label>
+                    <source_model>Magento\Directory\Model\Config\Source\Country</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <depends><field id="allowspecific">1</field></depends>
+                </field>
+                <field id="min_order_total" translate="label" type="text" sortOrder="110" showInDefault="1" showInWebsite="1">
+                    <label>Minimum Order Total</label>
+                </field>
+                <field id="max_order_total" translate="label" type="text" sortOrder="111" showInDefault="1" showInWebsite="1">
+                    <label>Maximum Order Total</label>
+                </field>
+                <field id="debug" translate="label" type="select" sortOrder="120" showInDefault="1" showInWebsite="1">
+                    <label>Debug Logging</label>
+                    <comment>Logs API traffic to var/log/payment.log with credentials masked.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="sort_order" translate="label" type="text" sortOrder="130" showInDefault="1" showInWebsite="1">
+                    <label>Sort Order</label>
+                    <frontend_class>validate-number</frontend_class>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

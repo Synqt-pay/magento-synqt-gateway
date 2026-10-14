@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <virtualType name="SynqtPaymentFacade" type="Magento\Payment\Model\Method\Adapter">
+        <arguments>
+            <argument name="code" xsi:type="const">Synqt\Payment\Model\Config::METHOD_CODE</argument>
+            <argument name="formBlockType" xsi:type="string">Magento\Payment\Block\Form</argument>
+            <argument name="infoBlockType" xsi:type="string">Magento\Payment\Block\ConfigurableInfo</argument>
+            <argument name="valueHandlerPool" xsi:type="object">SynqtPaymentValueHandlerPool</argument>
+            <argument name="commandPool" xsi:type="object">SynqtPaymentCommandPool</argument>
+            <argument name="validatorPool" xsi:type="object">SynqtPaymentValidatorPool</argument>
+        </arguments>
+    </virtualType>
+
+    <type name="Synqt\Payment\Model\Config">
+        <arguments>
+            <argument name="methodCode" xsi:type="const">Synqt\Payment\Model\Config::METHOD_CODE</argument>
+        </arguments>
+    </type>
+
+    <virtualType name="SynqtPaymentConfigValueHandler" type="Magento\Payment\Gateway\Config\ConfigValueHandler">
+        <arguments>
+            <argument name="configInterface" xsi:type="object">Synqt\Payment\Model\Config</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="SynqtPaymentValueHandlerPool" type="Magento\Payment\Gateway\Config\ValueHandlerPool">
+        <arguments>
+            <argument name="handlers" xsi:type="array">
+                <item name="default" xsi:type="string">SynqtPaymentConfigValueHandler</item>
+            </argument>
+        </arguments>
+    </virtualType>
+
+    <!-- shortcut: no refund command, so refunds are offline only; add one when SYNQT publishes a payin refund API. -->
+    <virtualType name="SynqtPaymentCommandPool" type="Magento\Payment\Gateway\Command\CommandPool">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="initialize" xsi:type="string">Synqt\Payment\Gateway\Command\InitializeCommand</item>
+            </argument>
+        </arguments>
+    </virtualType>
+
+    <virtualType name="SynqtPaymentCountryValidator" type="Magento\Payment\Gateway\Validator\CountryValidator">
+        <arguments>
+            <argument name="config" xsi:type="object">Synqt\Payment\Model\Config</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="SynqtPaymentValidatorPool" type="Magento\Payment\Gateway\Validator\ValidatorPool">
+        <arguments>
+            <argument name="validators" xsi:type="array">
+                <item name="country" xsi:type="string">SynqtPaymentCountryValidator</item>
+                <item name="currency" xsi:type="string">Synqt\Payment\Gateway\Validator\CurrencyValidator</item>
+            </argument>
+        </arguments>
+    </virtualType>
+
+    <virtualType name="SynqtPaymentLogger" type="Magento\Payment\Model\Method\Logger">
+        <arguments>
+            <argument name="config" xsi:type="object">Synqt\Payment\Model\Config</argument>
+        </arguments>
+    </virtualType>
+    <type name="Synqt\Payment\Model\Api\Client">
+        <arguments>
+            <argument name="logger" xsi:type="object">SynqtPaymentLogger</argument>
+        </arguments>
+    </type>
+</config>
