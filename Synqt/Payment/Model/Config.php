@@ -3,29 +3,17 @@ declare(strict_types=1);
 
 namespace Synqt\Payment\Model;
 
-use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Payment\Gateway\Config\Config as GatewayConfig;
 
 /**
  * Typed access to the payment/synqt configuration group.
+ *
+ * Encrypted fields (private_key, secret) arrive already decrypted, because
+ * etc/config.xml declares their Encrypted backend model.
  */
 class Config extends GatewayConfig
 {
     public const METHOD_CODE = 'synqt';
-
-    /**
-     * @param ScopeConfigInterface $scopeConfig
-     * @param EncryptorInterface $encryptor
-     * @param string $methodCode
-     */
-    public function __construct(
-        ScopeConfigInterface $scopeConfig,
-        private readonly EncryptorInterface $encryptor,
-        string $methodCode = self::METHOD_CODE
-    ) {
-        parent::__construct($scopeConfig, $methodCode);
-    }
 
     /**
      * Base URL of the SYNQT Public API, with a trailing slash.
@@ -70,7 +58,7 @@ class Config extends GatewayConfig
      */
     public function getPrivateKey(?int $storeId = null): string
     {
-        $pem = trim($this->encryptor->decrypt((string)$this->getValue('private_key', $storeId)));
+        $pem = trim((string)$this->getValue('private_key', $storeId));
         if (!preg_match('/^(-----BEGIN [A-Z ]+-----)(.+)(-----END [A-Z ]+-----)$/s', $pem, $parts)) {
             return $pem;
         }
@@ -86,7 +74,7 @@ class Config extends GatewayConfig
      */
     public function getSecret(?int $storeId = null): string
     {
-        return $this->encryptor->decrypt((string)$this->getValue('secret', $storeId));
+        return (string)$this->getValue('secret', $storeId);
     }
 
     /**

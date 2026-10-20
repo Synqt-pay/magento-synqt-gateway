@@ -19,36 +19,59 @@ use Synqt\Payment\Model\PaymentProcessor;
 class PaymentProcessorTest extends TestCase
 {
     /**
-     * @return array<string, array{?string, bool, bool, bool}>
+     * @param string $status
+     * @param array $extra
+     * @return array
+     */
+    private static function payin(string $status, array $extra = []): array
+    {
+        return array_replace_recursive([
+            'paymentRequested' => ['money' => ['amount' => 123.45, 'currencyCode' => 'ZAR']],
+            'process' => ['status' => $status],
+        ], $extra);
+    }
+
+    /**
+     * @return array<string, array{?array, bool, ?string}>
      */
     public static function payinProvider(): array
     {
+        $credited = fn (float $amount) => ['paymentMethodResponse' => ['money' => [
+            'amount' => $amount, 'currencyCode' => 'ZAR',
+        ]]];
+
         return [
-            'success captures' => ['SUCCESS', false, true, false],
-            'failed cancels' => ['FAILED', false, false, true],
-            'refused cancels' => ['REFUSED', false, false, true],
-            'processing waits' => ['PROCESSING', true, false, false],
-            'not started waits for callback' => [null, false, false, false],
-            'not started cancels on return' => [null, true, false, true],
+            'success captures' => [self::payin('SUCCESS'), false, 'capture'],
+            'success with matching credit captures' => [self::payin('SUCCESS', $credited(123.45)), false, 'capture'],
+            'success with lower credit is reviewed' => [self::payin('SUCCESS', $credited(100.00)), false, 'review'],
+            'success with different amount flag is reviewed' => [self::payin('SUCCESS', ['process' => [
+                'failureReasons' => ['failureReasonCode' => 'DIFFERENT_AMOUNT_CONFIRMED'],
+            ]]), false, 'review'],
+            'failed cancels' => [self::payin('FAILED'), false, 'cancel'],
+            'refused cancels' => [self::payin('REFUSED'), false, 'cancel'],
+            'processing waits' => [self::payin('PROCESSING'), true, null],
+            'not started waits for callback' => [null, false, null],
+            'not started cancels on return' => [null, true, 'cancel'],
         ];
     }
 
     #[DataProvider('payinProvider')]
-    public function testSyncAppliesPayinStatus(?string $status, bool $cancelIfNotStarted, bool $capture, bool $cancel)
+    public function testSyncAppliesPayinStatus(?array $payin, bool $cancelIfNotStarted, ?string $outcome)
     {
         $payment = $this->getMockBuilder(Payment::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['registerCaptureNotification', 'getLastTransId'])
             ->getMock();
         $payment->method('getLastTransId')->willReturn('T-1');
-        $payment->expects($capture ? $this->once() : $this->never())
+        $payment->expects($outcome === 'capture' ? $this->once() : $this->never())
             ->method('registerCaptureNotification')
             ->with(123.45);
 
         $order = $this->getMockBuilder(Order::class)
             ->disableOriginalConstructor()
             ->onlyMethods([
-                'getId', 'getStoreId', 'getState', 'getPayment', 'getOrderCurrencyCode', 'registerCancellation',
+                'getId', 'getStoreId', 'getState', 'getPayment', 'getOrderCurrencyCode', 'getGrandTotal',
+                'registerCancellation', 'setState', 'setStatus', 'addCommentToStatusHistory',
             ])
             ->getMock();
         $order->method('getId')->willReturn(7);
@@ -56,13 +79,16 @@ class PaymentProcessorTest extends TestCase
         $order->method('getState')->willReturn(Order::STATE_PENDING_PAYMENT);
         $order->method('getPayment')->willReturn($payment);
         $order->method('getOrderCurrencyCode')->willReturn('ZAR');
-        $order->expects($cancel ? $this->once() : $this->never())->method('registerCancellation');
+        $order->method('getGrandTotal')->willReturn(123.45);
+        $order->method('setStatus')->willReturnSelf();
+        $order->expects($outcome === 'cancel' ? $this->once() : $this->never())->method('registerCancellation');
+        $order->expects($outcome === 'review' ? $this->once() : $this->never())
+            ->method('setState')
+            ->with(Order::STATE_PAYMENT_REVIEW)
+            ->willReturnSelf();
 
         $client = $this->createStub(Client::class);
-        $client->method('getPayin')->willReturn($status === null ? null : [
-            'paymentRequested' => ['money' => ['amount' => 123.45, 'currencyCode' => 'ZAR']],
-            'process' => ['status' => $status],
-        ]);
+        $client->method('getPayin')->willReturn($payin);
         $repository = $this->createStub(OrderRepositoryInterface::class);
         $repository->method('get')->willReturn($order);
         $lockManager = $this->createStub(LockManagerInterface::class);

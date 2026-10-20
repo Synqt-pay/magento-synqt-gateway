@@ -125,6 +125,8 @@ class PaymentProcessor
     /**
      * Captures the order for a successful payin.
      *
+     * Holds it for review instead when SYNQT credited a different amount.
+     *
      * @param Order $order
      * @param string $idPayin
      * @param array $payin
@@ -133,20 +135,44 @@ class PaymentProcessor
      */
     private function registerPaid(Order $order, string $idPayin, array $payin): void
     {
-        $money = $payin['paymentRequested']['money'] ?? [];
+        // paymentMethodResponse.money is what SYNQT credits to the merchant; moneyRequired is
+        // only what the payer is asked to send, so it is deliberately not used here.
+        $money = $payin['paymentMethodResponse']['money'] ?? $payin['paymentRequested']['money'] ?? [];
         if (($money['currencyCode'] ?? null) !== $order->getOrderCurrencyCode()) {
             throw new LocalizedException(__('SYNQT payin %1 currency does not match the order.', $idPayin));
         }
 
-        // Fraud detection stays on: an amount that differs from the grand total
-        // puts the order into payment review instead of processing.
+        $amount = (float)($money['amount'] ?? 0);
+        $reasons = $payin['process']['failureReasons'] ?? [];
+        $reasonCodes = isset($reasons['failureReasonCode'])
+            ? [$reasons['failureReasonCode']]
+            : array_column($reasons, 'failureReasonCode');
+
+        if (abs($amount - (float)$order->getGrandTotal()) >= 0.005
+            || in_array('DIFFERENT_AMOUNT_CONFIRMED', $reasonCodes, true)
+        ) {
+            $order->setState(Order::STATE_PAYMENT_REVIEW)
+                ->setStatus(Order::STATUS_FRAUD)
+                ->addCommentToStatusHistory((string)__(
+                    'SYNQT payin %1 succeeded with %2 %3 credited against an order total of %4. '
+                    . 'Check it in the SYNQT Merchant Back Office, then accept or deny the payment.',
+                    $idPayin,
+                    $money['currencyCode'],
+                    number_format($amount, 2, '.', ''),
+                    number_format((float)$order->getGrandTotal(), 2, '.', '')
+                ));
+            $this->orderRepository->save($order);
+
+            return;
+        }
+
         // shortcut: Magento checks the amount in base currency, so orders in another
         // currency land in payment review; convert to base before multi-currency stores.
         $order->getPayment()
             ->setTransactionId($idPayin)
             ->setCurrencyCode($money['currencyCode'])
             ->setIsTransactionClosed(true)
-            ->registerCaptureNotification((float)($money['amount'] ?? 0));
+            ->registerCaptureNotification($amount);
         $this->orderRepository->save($order);
 
         try {
