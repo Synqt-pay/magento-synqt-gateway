@@ -1,4 +1,9 @@
-# Synqt_Payment
+<p align="center">
+  <img alt="Synqt" src="assets/images/synqt-logo.svg#gh-light-mode-only" width="180">
+  <img alt="Synqt" src="assets/images/synqt%20logo%20-%20white.svg#gh-dark-mode-only" width="180">
+</p>
+
+<h1 align="center">Synqt Payments for Magento</h1>
 
 Magento 2 payment method that takes payments through the SYNQT Payment Web App.
 
@@ -28,13 +33,19 @@ API requests are authenticated with short-lived tokens from `POST /auth-tokens`,
 
 ## Installation
 
-Copy the module into your Magento installation:
+Download the latest release from the GitHub releases page. Each release has two zips with the same module: pick one.
 
-```
-app/code/Synqt/Payment/
+**Manual install (`synqt-module-payment-<version>-app-code.zip`).** Unzip it in the Magento root. The files land in `app/code/Synqt/Payment/`.
+
+**Composer (`synqt-module-payment-<version>.zip`).** Put the zip in a folder, for example `packages/`, and add it as an artifact repository in your project's `composer.json`:
+
+```json
+"repositories": [{"type": "artifact", "url": "packages/"}]
 ```
 
-Then run the following from the Magento root:
+Then run `composer require synqt/module-payment`.
+
+Either way, finish from the Magento root:
 
 ```sh
 bin/magento module:enable Synqt_Payment
@@ -43,8 +54,6 @@ bin/magento setup:di:compile            # production mode only
 bin/magento setup:static-content:deploy # production mode only
 bin/magento cache:flush
 ```
-
-If you would rather manage it with Composer, the module has its own `composer.json` (`synqt/module-payment`). Add it to your project through a `path` or private VCS repository and run `composer require synqt/module-payment`.
 
 ## Configuration
 

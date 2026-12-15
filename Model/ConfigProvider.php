@@ -5,14 +5,18 @@ namespace Synqt\Payment\Model;
 
 use Magento\Checkout\Model\ConfigProviderInterface;
 use Magento\Framework\UrlInterface;
+use Magento\Framework\View\Asset\Repository;
 
 class ConfigProvider implements ConfigProviderInterface
 {
     /**
      * @param UrlInterface $urlBuilder
+     * @param Repository $assetRepo
      */
-    public function __construct(private readonly UrlInterface $urlBuilder)
-    {
+    public function __construct(
+        private readonly UrlInterface $urlBuilder,
+        private readonly Repository $assetRepo
+    ) {
     }
 
     /**
@@ -24,6 +28,7 @@ class ConfigProvider implements ConfigProviderInterface
             'payment' => [
                 Config::METHOD_CODE => [
                     'redirectUrl' => $this->urlBuilder->getUrl('synqt/checkout/redirect'),
+                    'iconUrl' => $this->assetRepo->getUrl('Synqt_Payment::images/icon.png'),
                 ],
             ],
         ];
