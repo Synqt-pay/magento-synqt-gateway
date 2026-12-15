@@ -35,15 +35,15 @@ API requests are authenticated with short-lived tokens from `POST /auth-tokens`,
 
 Download the latest release from the GitHub releases page. Each release has two zips with the same module: pick one.
 
-**Manual install (`synqt-module-payment-<version>-app-code.zip`).** Unzip it in the Magento root. The files land in `app/code/Synqt/Payment/`.
+**Manual install (`synqt-magento-gateway-<version>-app-code.zip`).** Unzip it in the Magento root. The files land in `app/code/Synqt/Payment/`.
 
-**Composer (`synqt-module-payment-<version>.zip`).** Put the zip in a folder, for example `packages/`, and add it as an artifact repository in your project's `composer.json`:
+**Composer (`synqt-magento-gateway-<version>.zip`).** Put the zip in a folder, for example `packages/`, and add it as an artifact repository in your project's `composer.json`:
 
 ```json
 "repositories": [{"type": "artifact", "url": "packages/"}]
 ```
 
-Then run `composer require synqt/module-payment`.
+Then run `composer require synqt/magento-gateway`.
 
 Either way, finish from the Magento root:
 

@@ -1,8 +1,8 @@
 {
-    "name": "synqt/module-payment",
+    "name": "synqt/magento-gateway",
     "description": "SYNQT hosted payment page integration for Magento 2",
     "type": "magento2-module",
-    "license": "proprietary",
+    "license": "Apache-2.0",
     "require": {
         "php": "~8.2.0||~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
