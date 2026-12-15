@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build module zip
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_REF_TYPE" = tag ] || VERSION="0.0.0-dev"
+          # Composer needs a version when installing from a zip (artifact repository).
+          jq --arg v "$VERSION" '.version = $v' composer.json > composer.tmp && mv composer.tmp composer.json
+          FILES="registration.php composer.json etc Controller Cron Gateway Model view"
+          # Flat: module files at the zip root, for composer and Magento Marketplace.
+          zip -rq "synqt-module-payment-$VERSION.zip" $FILES -x '*.DS_Store'
+          # Prefixed: unzip at the Magento root for a manual app/code install.
+          D=app/code/Synqt/Payment
+          mkdir -p "$D" && cp -r $FILES "$D"/
+          zip -rq "synqt-module-payment-$VERSION-app-code.zip" app -x '*.DS_Store'
+          rm -rf app
+          unzip -l "synqt-module-payment-$VERSION.zip" | grep -E ' registration.php| etc/module.xml'
+          unzip -l "synqt-module-payment-$VERSION-app-code.zip" | grep -E 'registration.php|etc/module.xml'
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synqt-module-payment-${{ env.VERSION }}
+          path: synqt-module-payment-*.zip
+
+      - name: Attach to GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" synqt-module-payment-*.zip --clobber
