@@ -1,4 +1,9 @@
-# Synqt_Payment
+<p align="center">
+  <img alt="Synqt" src="assets/images/synqt-logo.svg#gh-light-mode-only" width="180">
+  <img alt="Synqt" src="assets/images/synqt%20logo%20-%20white.svg#gh-dark-mode-only" width="180">
+</p>
+
+<h1 align="center">Synqt Payments for Magento</h1>
 
 Magento 2 payment method that takes payments through the SYNQT Payment Web App.
 
