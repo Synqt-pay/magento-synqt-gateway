@@ -33,19 +33,24 @@ API requests are authenticated with short-lived tokens from `POST /auth-tokens`,
 
 ## Installation
 
-Download the latest release from the GitHub releases page. Each release has two zips with the same module: pick one.
+### With Composer (recommended)
 
-**Manual install (`synqt-magento-gateway-<version>-app-code.zip`).** Unzip it in the Magento root. The files land in `app/code/Synqt/Payment/`.
+The module is on [Packagist](https://packagist.org/packages/synqt/magento-gateway). From the Magento root:
 
-**Composer (`synqt-magento-gateway-<version>.zip`).** Put the zip in a folder, for example `packages/`, and add it as an artifact repository in your project's `composer.json`:
-
-```json
-"repositories": [{"type": "artifact", "url": "packages/"}]
+```sh
+composer require synqt/magento-gateway
 ```
 
-Then run `composer require synqt/magento-gateway`.
+### From a release zip
 
-Either way, finish from the Magento root:
+Each [GitHub release](https://github.com/Synqt-pay/magento-synqt-gateway/releases) has two zips of the same module:
+
+- `synqt-magento-gateway-<version>-app-code.zip`: unzip it in the Magento root. The files land in `app/code/Synqt/Payment/`.
+- `synqt-magento-gateway-<version>.zip`: the Composer package layout, for an artifact repository. Put it in a folder such as `packages/`, add `"repositories": [{"type": "artifact", "url": "packages/"}]` to your project's `composer.json`, then run `composer require synqt/magento-gateway`.
+
+### Enable the module
+
+Whichever way you installed it, run this from the Magento root:
 
 ```sh
 bin/magento module:enable Synqt_Payment
@@ -114,7 +119,3 @@ If a payer abandons the payment and never returns, the order stays *Pending Paym
 ```sh
 vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist app/code/Synqt/Payment/Test/Unit
 ```
-
-## Approval before production use
-
-This module processes payments and payer data. A named SYNQT owner must review and sign it off (security and PCI DSS scope) before it is used with live merchant traffic.
